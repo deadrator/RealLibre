@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import '../../core/platform/method_channels.dart';
 import '../../state/bud_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/noise_control_selector.dart';
 import '../widgets/sound_effects_card.dart';
 
-/// Dashboard: a compact earbud status bar pinned at ~1/4 of screen height
-/// showing live ANC mode + battery; tapping it expands the full settings
-/// sheet below with an animated crossfade.
+/// Dashboard: a compact liquid glass earbud status bar pinned at ~1/4 of
+/// screen height showing live ANC mode + battery; tapping it expands the
+/// full settings sheet below with an animated crossfade.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key, required this.controller});
 
@@ -22,10 +23,19 @@ class DashboardScreen extends StatelessWidget {
       builder: (context, _) {
         final state = controller.state;
         final connected = state == ConnectionState.connected;
+        final accent = AppTheme.noiseAccent(controller.noiseMode);
+
         return Scaffold(
+          extendBodyBehindAppBar: true,
+          backgroundColor: Colors.transparent,
           appBar: AppBar(
-            title: const Text('RealiBre'),
+            title: const Text(
+              'RealiBre',
+              style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -0.3),
+            ),
             backgroundColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
             actions: [
               _ConnectionBadge(state: state),
               IconButton(
@@ -47,8 +57,11 @@ class DashboardScreen extends StatelessWidget {
                 ),
             ],
           ),
-          body: SafeArea(
-            child: _DashboardBody(controller: controller, state: state),
+          body: LiquidGlassBackdrop(
+            accent: accent,
+            child: SafeArea(
+              child: _DashboardBody(controller: controller, state: state),
+            ),
           ),
         );
       },
@@ -76,7 +89,11 @@ class DashboardScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Row(
                     children: [
-                      Icon(Icons.terminal_rounded, size: 18, color: Theme.of(sheetContext).colorScheme.primary),
+                      Icon(
+                        Icons.terminal_rounded,
+                        size: 18,
+                        color: Theme.of(sheetContext).colorScheme.primary,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -151,6 +168,7 @@ class _ConnectionBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final (label, color) = switch (state) {
       ConnectionState.connected => ('Connected', theme.colorScheme.secondary),
       ConnectionState.connecting => ('Connecting…', theme.colorScheme.tertiary),
@@ -159,13 +177,41 @@ class _ConnectionBadge extends StatelessWidget {
       ConnectionState.disconnected => ('Offline', theme.colorScheme.onSurfaceVariant),
     };
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Chip(
-        label: Text(label, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface)),
-        avatar: CircleAvatar(backgroundColor: color, radius: 4),
-        visualDensity: VisualDensity.compact,
-        backgroundColor: theme.colorScheme.surfaceContainerHighest.withAlpha(153),
-        side: BorderSide.none,
+      padding: const EdgeInsets.only(right: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(99),
+          color: isDark ? Colors.white.withAlpha(18) : Colors.white.withAlpha(165),
+          border: Border.all(
+            color: isDark ? Colors.white.withAlpha(42) : Colors.white.withAlpha(220),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color,
+                boxShadow: [
+                  BoxShadow(color: color.withAlpha(160), blurRadius: 6),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -182,7 +228,7 @@ class _DashboardBody extends StatefulWidget {
 }
 
 class _DashboardBodyState extends State<_DashboardBody> {
-  bool _expanded = false;
+  bool _expanded = true;
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +244,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
               children: [
-                // ── The 1/4-screen status bar ──────────────────────────
+                // ── The 1/4-screen liquid glass status bar ─────────────
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.selectionClick();
@@ -209,20 +255,20 @@ class _DashboardBodyState extends State<_DashboardBody> {
                     setState(() => _expanded = !_expanded);
                   },
                   child: _BudStatusBar(
-                    height: size.height * 0.25,
+                    height: (size.height * 0.20).clamp(132.0, 180.0),
                     controller: controller,
                     expanded: _expanded,
                   ),
                 ),
-                // ── Expandable settings ────────────────────────────────
+                // ── Expandable liquid glass controls ───────────────────
                 AnimatedCrossFade(
-                  duration: const Duration(milliseconds: 400),
+                  duration: const Duration(milliseconds: 380),
                   sizeCurve: Curves.easeOutCubic,
                   crossFadeState:
                       _expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
                   firstChild: const SizedBox(width: double.infinity),
                   secondChild: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                     child: Column(
                       children: [
                         NoiseControlSelector(
@@ -232,18 +278,39 @@ class _DashboardBodyState extends State<_DashboardBody> {
                           onCycleModeChanged: controller.setAncCycleMode,
                           enabled: connected,
                         ),
-                        const SizedBox(height: 12),
-                        SoundEffectsCard(controller: controller),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         _DeviceFeaturesCard(controller: controller, connected: connected),
-                        const SizedBox(height: 12),
-                        Card(
-                          margin: EdgeInsets.zero,
-                          child: SwitchListTile(
-                            title: const Text('Keep connection in background'),
-                            subtitle: const Text('Stay paired when the app is hidden'),
-                            value: controller.keepAlive,
-                            onChanged: connected ? controller.setKeepAlive : null,
+                        const SizedBox(height: 14),
+                        SoundEffectsCard(controller: controller),
+                        const SizedBox(height: 14),
+                        LiquidGlassCard(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Keep connection in background',
+                                      style: theme.textTheme.bodyLarge,
+                                    ),
+                                    Text(
+                                      'Stay paired when the app is hidden',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              LiquidSwitch(
+                                value: controller.keepAlive,
+                                onChanged: connected ? controller.setKeepAlive : null,
+                                activeColor: theme.colorScheme.secondary,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -252,10 +319,14 @@ class _DashboardBodyState extends State<_DashboardBody> {
                 ),
                 if (!_expanded)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 24, top: 8),
+                    padding: const EdgeInsets.only(bottom: 24, top: 12),
                     child: Text(
-                      'Tap the bar for noise, EQ & effects',
-                      style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      connected
+                          ? 'Tap the bar for noise, EQ & effects'
+                          : 'Tap the bar to reconnect to your buds',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
               ],
@@ -268,7 +339,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
 }
 
 /// Device features card (realme Link style): multipoint, game mode,
-/// and find-my-buds actions.
+/// and find-my-buds actions with liquid glass switches.
 class _DeviceFeaturesCard extends StatelessWidget {
   const _DeviceFeaturesCard({required this.controller, required this.connected});
 
@@ -278,39 +349,61 @@ class _DeviceFeaturesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Device features', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
-            _FeatureTile(
-              icon: Icons.devices_rounded,
-              title: 'Dual-device connection',
-              subtitle: 'Connect 2 devices at the same time and switch between them easily.',
-              value: controller.multipoint,
-              onChanged: connected ? controller.setMultipoint : null,
-            ),
-            const Divider(height: 1, indent: 44),
-            _FeatureTile(
-              icon: Icons.videogame_asset_rounded,
-              title: 'Game mode',
-              subtitle: 'Provides a seamless gaming experience with reduced latency.',
-              value: controller.gameMode,
-              onChanged: connected ? controller.setGameMode : null,
-            ),
-            const Divider(height: 1, indent: 44),
-            _ActionTile(
-              icon: Icons.location_searching_rounded,
-              title: 'Find my buds',
-              subtitle: 'Play locator tone to find your earbuds.',
-              onTap: connected ? controller.findDevice : null,
-            ),
-          ],
-        ),
+    final dividerColor = theme.colorScheme.onSurface.withAlpha(24);
+    return LiquidGlassCard(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Device features',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  color: theme.colorScheme.secondary.withAlpha(32),
+                  border: Border.all(color: theme.colorScheme.secondary.withAlpha(80)),
+                ),
+                child: Text(
+                  'Live',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.secondary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _FeatureTile(
+            icon: Icons.devices_rounded,
+            title: 'Dual-device connection',
+            subtitle: 'Connect 2 devices at the same time and switch between them easily.',
+            value: controller.multipoint,
+            onChanged: connected ? controller.setMultipoint : null,
+          ),
+          Divider(height: 1, indent: 44, color: dividerColor),
+          _FeatureTile(
+            icon: Icons.videogame_asset_rounded,
+            title: 'Game mode',
+            subtitle: 'Provides a seamless gaming experience with reduced latency.',
+            value: controller.gameMode,
+            onChanged: connected ? controller.setGameMode : null,
+          ),
+          Divider(height: 1, indent: 44, color: dividerColor),
+          _ActionTile(
+            icon: Icons.location_searching_rounded,
+            title: 'Find my buds',
+            subtitle: 'Play locator tone to find your earbuds.',
+            onTap: connected ? controller.findDevice : null,
+          ),
+        ],
       ),
     );
   }
@@ -349,11 +442,19 @@ class _FeatureTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.bodyLarge),
-                Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged),
+          const SizedBox(width: 8),
+          LiquidSwitch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: theme.colorScheme.secondary,
+          ),
         ],
       ),
     );
@@ -376,36 +477,61 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 24,
-            height: 24,
-            child: Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+    final enabled = onTap != null;
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: InkWell(
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                onTap!();
+              }
+            : null,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.bodyLarge),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: theme.colorScheme.secondary.withAlpha(28),
+                  border: Border.all(color: theme.colorScheme.secondary.withAlpha(70)),
+                ),
+                child: Icon(
+                  Icons.volume_up_rounded,
+                  size: 16,
+                  color: enabled ? theme.colorScheme.secondary : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: theme.textTheme.bodyLarge),
-                Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// The compact rectangular bar: earbud art + current ANC mode + mini battery.
+/// The compact liquid glass bar: earbud art + current ANC mode + mini battery.
 class _BudStatusBar extends StatelessWidget {
   const _BudStatusBar({
     required this.height,
@@ -425,47 +551,52 @@ class _BudStatusBar extends StatelessWidget {
     final accent = AppTheme.noiseAccent(mode);
     final connected = controller.isConnected;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
+    return LiquidGlassCard(
       height: height,
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withAlpha(connected ? 56 : 20),
-            theme.colorScheme.surfaceContainerHighest.withAlpha(153),
-          ],
-        ),
-        border: Border.all(color: accent.withAlpha(89)),
-      ),
+      tintColor: connected ? accent : null,
+      borderRadius: 28,
       child: Row(
         children: [
           // Earbud art with connection-state animation.
           AnimatedRotation(
-            turns: connected ? 0 : 0.12,
+            turns: connected ? 0 : 0.08,
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic,
             child: AnimatedScale(
-              scale: connected ? 1.0 : 0.9,
+              scale: connected ? 1.0 : 0.92,
               duration: const Duration(milliseconds: 450),
               curve: Curves.easeOutCubic,
               child: Container(
-                width: 56,
-                height: 56,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: accent.withAlpha(51),
-                  border: Border.all(color: accent, width: 1.5),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      accent.withAlpha(connected ? 120 : 38),
+                      accent.withAlpha(connected ? 40 : 18),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: connected ? accent : theme.colorScheme.onSurface.withAlpha(60),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    if (connected)
+                      BoxShadow(
+                        color: accent.withAlpha(90),
+                        blurRadius: 16,
+                      ),
+                  ],
                 ),
                 child: Icon(
                   Icons.headphones_rounded,
                   size: 30,
-                  color: connected ? accent : theme.colorScheme.onSurfaceVariant,
+                  color: connected ? Colors.white : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -478,22 +609,25 @@ class _BudStatusBar extends StatelessWidget {
               children: [
                 Text(
                   'Realme Buds T310',
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   switchInCurve: Curves.easeOutCubic,
                   child: Text(
                     connected ? '${mode.label} mode' : 'Tap to reconnect',
                     key: ValueKey(connected ? mode.label : 'offline'),
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: connected ? accent : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: connected ? FontWeight.w600 : FontWeight.normal,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          // Mini battery pills.
+          // Mini liquid battery pills.
           _MiniBattery(label: 'L', value: battery.left, accent: accent),
           const SizedBox(width: 8),
           _MiniBattery(label: 'R', value: battery.right, accent: accent),
@@ -504,7 +638,10 @@ class _BudStatusBar extends StatelessWidget {
             turns: expanded ? 0.5 : 0,
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeOutCubic,
-            child: Icon(Icons.keyboard_arrow_down_rounded, color: theme.colorScheme.onSurfaceVariant),
+            child: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -522,31 +659,43 @@ class _MiniBattery extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
           width: 30,
-          height: 34,
+          height: 36,
           child: Stack(
-            alignment: Alignment.bottomCenter,
+            alignment: Alignment.center,
             children: [
               Container(
-                width: 22,
-                height: 30,
+                width: 24,
+                height: 32,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: accent.withAlpha(153)),
+                  borderRadius: BorderRadius.circular(8),
+                  color: isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(12),
+                  border: Border.all(
+                    color: Colors.white.withAlpha(isDark ? 70 : 180),
+                  ),
                 ),
                 alignment: Alignment.bottomCenter,
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(5)),
+                  borderRadius: BorderRadius.circular(7),
                   child: AnimatedFractionallySizedBox(
-                    duration: const Duration(milliseconds: 400),
+                    duration: const Duration(milliseconds: 450),
                     curve: Curves.easeOutCubic,
                     heightFactor: value.clamp(0, 100) / 100,
                     alignment: Alignment.bottomCenter,
-                    child: ColoredBox(color: accent),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [accent, accent.withAlpha(175)],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -555,14 +704,20 @@ class _MiniBattery extends StatelessWidget {
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 10,
-                  color: value > 35 ? Colors.white : theme.colorScheme.onSurface,
+                  color: value > 40 ? Colors.white : theme.colorScheme.onSurface,
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 2),
-        Text(label, style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontSize: 10,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

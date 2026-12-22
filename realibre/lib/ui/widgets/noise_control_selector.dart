@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/bud_enums.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 
-/// Noise control card (realme Link style): three circular mode buttons, an
-/// ANC sub-level row (Mild/Moderate/Deep) while ANC is active, and the two
-/// transparency/ANC companion toggles.
+/// Noise control card with a fluid drag/tap [LiquidModeSlider] for Off /
+/// Noise cancellation / Transparency and a compact depth slider while ANC is
+/// active.
 class NoiseControlSelector extends StatelessWidget {
   const NoiseControlSelector({
     super.key,
@@ -27,215 +28,112 @@ class NoiseControlSelector extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = AppTheme.noiseAccent(mode);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Noise control', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text(
-              'ANC_CONFIG_SET · MODE',
-              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 14),
-            _ModeButtonRow(
-              mode: mode,
-              accent: accent,
-              onModeChanged: enabled ? onModeChanged : null,
-            ),
-            const SizedBox(height: 16),
-            if (mode == NoiseMode.anc) ...[
-              Text('Noise cancellation', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
-              const SizedBox(height: 4),
+    return LiquidGlassCard(
+      tintColor: accent,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
               Text(
-                'Level selection coming soon — wire value not discovered yet',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                'Noise control',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  for (final AncCycleMode level in AncCycleMode.values) ...[
-                    _AncCycleChip(
-                      label: level.label,
-                      isSelected: ancCycleMode == level,
-                      onTap: enabled ? () => onCycleModeChanged(level) : null,
-                    ),
-                    if (level != AncCycleMode.deep) const SizedBox(width: 8),
-                  ],
-                ],
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  color: accent.withAlpha(38),
+                  border: Border.all(color: accent.withAlpha(90)),
+                ),
+                child: Text(
+                  mode.label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
-            const SizedBox(height: 14),
-            const _ToggleRow(
-              icon: Icons.person_2_rounded,
-              title: 'Enhance voices',
-              subtitle: 'Diminish ambient sounds and enhance voices.',
-              value: false,
-              onChanged: null,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Slide or tap to switch mode · live over Bluetooth',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            const _ToggleRow(
-              icon: Icons.air_rounded,
-              title: 'Wind noise reduction',
-              subtitle: "Effectively reduce noises from the wind when the wind speed picks up. The earbud's noise cancellation feature will be affected.",
-              value: false,
-              onChanged: null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeButtonRow extends StatelessWidget {
-  const _ModeButtonRow({
-    required this.mode,
-    required this.accent,
-    required this.onModeChanged,
-  });
-
-  final NoiseMode mode;
-  final Color accent;
-  final ValueChanged<NoiseMode>? onModeChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        for (final NoiseMode m in NoiseMode.values)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+          const SizedBox(height: 16),
+          LiquidModeSlider<NoiseMode>(
+            value: mode,
+            onChanged: enabled ? onModeChanged : null,
+            height: 62,
+            options: [
+              LiquidModeOption(
+                value: NoiseMode.off,
+                label: 'Off',
+                icon: Icons.music_off_rounded,
+                accent: AppTheme.noiseAccent(NoiseMode.off),
+              ),
+              LiquidModeOption(
+                value: NoiseMode.anc,
+                label: 'ANC',
+                icon: Icons.headphones_rounded,
+                accent: AppTheme.noiseAccent(NoiseMode.anc),
+              ),
+              LiquidModeOption(
+                value: NoiseMode.transparency,
+                label: 'Aware',
+                icon: Icons.hearing_rounded,
+                accent: AppTheme.noiseAccent(NoiseMode.transparency),
+              ),
+            ],
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 300),
+            sizeCurve: Curves.easeOutCubic,
+            crossFadeState: mode == NoiseMode.anc
+                ? CrossFadeState.showFirst
+                : CrossFadeState.showSecond,
+            firstChild: Padding(
+              padding: const EdgeInsets.only(top: 18),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InkWell(
-                    onTap: onModeChanged != null ? () => onModeChanged!(m) : null,
-                    borderRadius: BorderRadius.circular(28),
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: m == mode ? accent.withAlpha(51) : theme.colorScheme.surfaceContainerHighest.withAlpha(77),
-                        border: Border.all(
-                          color: m == mode ? accent : theme.colorScheme.outline.withAlpha(77),
-                          width: m == mode ? 2 : 1,
-                        ),
-                      ),
-                      child: Icon(
-                        _iconFor(m),
-                        size: 24,
-                        color: m == mode ? accent : theme.colorScheme.onSurfaceVariant,
-                      ),
+                  Text(
+                    'Cancellation depth',
+                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Local preview only — wire value not discovered yet',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    m.label,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: m == mode ? accent : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: m == mode ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 10),
+                  LiquidModeSlider<AncCycleMode>(
+                    value: ancCycleMode,
+                    onChanged: enabled ? onCycleModeChanged : null,
+                    accentColor: accent,
+                    height: 44,
+                    compact: true,
+                    options: [
+                      for (final level in AncCycleMode.values)
+                        LiquidModeOption(
+                          value: level,
+                          label: level.label,
+                          accent: accent,
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
+            secondChild: const SizedBox(width: double.infinity),
           ),
-      ],
-    );
-  }
-
-  static IconData _iconFor(NoiseMode m) => switch (m) {
-        NoiseMode.off => Icons.music_off_rounded,
-        NoiseMode.anc => Icons.headphones_rounded,
-        NoiseMode.transparency => Icons.hearing_rounded,
-      };
-}
-
-class _AncCycleChip extends StatelessWidget {
-  const _AncCycleChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? accent.withAlpha(26) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? accent : theme.colorScheme.outline.withAlpha(77),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? accent : theme.colorScheme.onSurfaceVariant,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: theme.textTheme.bodyLarge),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );

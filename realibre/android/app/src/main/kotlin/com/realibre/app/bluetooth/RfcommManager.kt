@@ -233,7 +233,7 @@ object RfcommManager {
             FrameBuilder.build(
                 ProtocolConstants.CMD_SUBSCRIPTION_SET, FrameBuilder.nextSequence(),
                 byteArrayOf(
-                    0x09,
+                    0x03,
                     ProtocolConstants.SUB_BATTERY.toByte(),
                     ProtocolConstants.SUB_ANC_SELECTOR.toByte(),
                     ProtocolConstants.SUB_GAME_MODE.toByte(),

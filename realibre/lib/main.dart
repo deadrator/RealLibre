@@ -14,12 +14,24 @@ void main() {
 
 /// RealiBre — telemetry-free companion for the Realme Buds T310.
 /// No analytics, no network: everything stays on-device over RFCOMM.
-class RealiBreApp extends StatelessWidget {
+class RealiBreApp extends StatefulWidget {
   const RealiBreApp({super.key});
 
   @override
+  State<RealiBreApp> createState() => _RealiBreAppState();
+}
+
+class _RealiBreAppState extends State<RealiBreApp> {
+  late final BudController _controller = BudController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final controller = BudController();
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
         return MaterialApp(
@@ -28,7 +40,7 @@ class RealiBreApp extends StatelessWidget {
           theme: AppTheme.light(lightDynamic),
           darkTheme: AppTheme.dark(darkDynamic),
           themeMode: ThemeMode.system,
-          home: _Home(controller: controller),
+          home: _Home(controller: _controller),
         );
       },
     );

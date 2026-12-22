@@ -7,6 +7,7 @@ import 'package:realibre/state/bud_controller.dart';
 import 'package:realibre/ui/screens/dashboard_screen.dart';
 import 'package:realibre/ui/screens/pairing_screen.dart';
 import 'package:realibre/ui/theme/app_theme.dart';
+import 'package:realibre/ui/widgets/liquid_glass.dart';
 
 /// Stub channel bridge for widget tests: no native side exists in the test
 /// environment, so every method call resolves to a safe default.
@@ -123,6 +124,52 @@ void main() {
       );
       expect(find.text('Realme Buds T310'), findsOneWidget);
       expect(find.text('Pair & connect'), findsOneWidget);
+    });
+
+    testWidgets('LiquidModeSlider switches mode on tap', (tester) async {
+      NoiseMode selected = NoiseMode.off;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 320,
+                child: LiquidModeSlider<NoiseMode>(
+                  value: selected,
+                  onChanged: (v) => selected = v,
+                  options: const [
+                    LiquidModeOption(value: NoiseMode.off, label: 'Off'),
+                    LiquidModeOption(value: NoiseMode.anc, label: 'ANC'),
+                    LiquidModeOption(value: NoiseMode.transparency, label: 'Aware'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ANC'));
+      await tester.pumpAndSettle();
+      expect(selected, NoiseMode.anc);
+    });
+
+    testWidgets('LiquidSwitch toggles on tap', (tester) async {
+      bool on = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: LiquidSwitch(
+                value: on,
+                onChanged: (v) => on = v,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(LiquidSwitch));
+      await tester.pumpAndSettle();
+      expect(on, isTrue);
     });
   });
 }
